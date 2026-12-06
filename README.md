@@ -36,6 +36,10 @@ Remove-Item -LiteralPath local/PAUSE
 
 Leave the pause file in place while paused. It applies to all ledgers in that directory. Paused ticks still fetch marks and reconcile simulated equity. They skip settlement and avoid requesting the trade quote when already paused. Ctrl+C stops polling. Paper settlement and the intent record commit in one SQLite write, with zero pending amounts. Check the last JSON decision and balances before resuming. A different config, fixture, strategy or mode cannot reuse the same database.
 
+### Start, pause, and recovery runbook
+
+Start against a known ledger and config, pause by creating `local/PAUSE`, resume by clearing it, and stop with Ctrl+C. Resume by rerunning the same command with the same `--config` and `--db` path. Before resuming, inspect the last JSON decision and balances. If marks are stale or missing, or the ledger identity mismatches the config, fixture, strategy or mode, preserve the old ledger and start a fresh test with a new `--db` path rather than reusing it. Verify interruption and recovery against a disposable replay or paper ledger, keeping the commands and observed output in the PR.
+
 ## Strategy and accounting
 
 - The only supported pair is wrapped SOL mint `So11111111111111111111111111111111111111112`, with 9 decimals, and USDC mint `EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v`, with 6 decimals. Amounts at the quote and ledger boundaries are integers in mint base units. The `*Usdc` fields mean micro-USDC. [Solana token mints](https://solana.com/docs/tokens)
