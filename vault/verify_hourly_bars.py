@@ -83,11 +83,11 @@ def parse_row(raw):
     return start, end, available, sold, bought, conflicts, *market_values
 
 
-def index_rows(records, start, end):
+def index_rows(records, start, end, parseRow=parse_row):
     rows = {}
     for location, raw in records:
         try:
-            row = parse_row(raw)
+            row = parseRow(raw)
             hour = row[0]
             if not start <= hour < end:
                 raise ValueError("row falls outside the requested UTC window")
@@ -102,13 +102,17 @@ def index_rows(records, start, end):
 def read_export(path, start, end):
     if path.suffix.lower() == ".parquet":
         return index_rows(parquet_records(path), start, end)
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        return read_csv(source, start, end)
+
+
+def read_csv(source, start, end, *, columns=COLUMNS, parseRow=parse_row):
     try:
-        with path.open(encoding="utf-8-sig", newline="") as source:
-            reader = csv.reader(source, strict=True)
-            if tuple(next(reader, [])) != COLUMNS:
-                raise ValueError("CSV header does not match the hourly bars query")
-            records = ((f"CSV line {reader.line_num}", raw) for raw in reader)
-            return index_rows(records, start, end)
+        reader = csv.reader(source, strict=True)
+        if tuple(next(reader, [])) != columns:
+            raise ValueError("CSV header does not match the hourly bars query")
+        records = ((f"CSV line {reader.line_num}", raw) for raw in reader)
+        return index_rows(records, start, end, parseRow)
     except csv.Error as error:
         raise ValueError(f"invalid CSV: {error}") from error
 
